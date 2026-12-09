@@ -657,7 +657,7 @@ table.eg th,.pklist th,#rq-list th{border-bottom:1px solid #cbd5e1!important}
 
 <!-- CONTROL -->
 <section class="page" id="p-ctl" data-name="🛡️ الرقابة">
-  <div class="ptitle"><svg class="pchar" viewBox="-4 0 338 160" style="width:120px"><use href="#c-podium"/></svg><h2>الرقابة الداخلية</h2><span class="sub">سجل التعديلات · فحص السلامة · النسخ الاحتياطي · الأمان وقفل الفترة</span></div>
+  <div class="ptitle"><svg class="pchar" viewBox="-4 0 338 160" style="width:120px"><use href="#c-podium"/></svg><h2>الرقابة الداخلية</h2><span class="sub">سجل التعديلات · سجل الحركات · فحص السلامة · النسخ الاحتياطي · الأمان وقفل الفترة</span></div>
   <div class="sk" id="ctl-tabs" style="padding:10px;display:flex;gap:8px;flex-wrap:wrap"></div>
   <div id="ctl-body"></div>
 </section>
@@ -1311,7 +1311,7 @@ function parseStatement(){
 }
 
 /* ---------- navigation ---------- */
-const track=$('#track'),pages=$$('.page');let cur=0;
+const track=$('#track'),pages=$$('.page');let cur=0;let pgLast=-1,pgT=0;function pgLog(i){clearTimeout(pgT);pgT=setTimeout(()=>{try{if(i!==cur||i===pgLast||typeof ME==='undefined'||!ME)return;const nm=pages[i]&&pages[i].dataset.name;if(!nm)return;pgLast=i;AUD.log('فتح صفحة',nm,'')}catch(e){}},1500)}
 document.addEventListener("click",e=>{if(e.target.closest("[data-home]"))go(0)});
 {let dx0=null,dy0=0;
   window.addEventListener('pointerdown',e=>{dx0=e.clientX;dy0=e.clientY},true);
@@ -1329,7 +1329,7 @@ track.addEventListener('scroll',()=>{if(navLock)return;const r=pages[navTo].getB
 function syncNav(){if(pages[cur]&&pages[cur].id==='p-rep'&&typeof REPCUR!=='undefined'&&REPCUR&&!$('#rep-detail').hidden)repRefresh(REPCUR);if(pages[cur]&&pages[cur].id==='p-cl'&&typeof clPickRender==='function')clPickRender();$$('#tabs .btn').forEach((b,i)=>b.classList.toggle('on',i===cur))}
 $('#tabs').innerHTML=pages.map((p,i)=>'<button class="btn'+(i===0?' on':'')+'" data-i="'+i+'">'+esc(p.dataset.name)+'</button>').join('');
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b){resetPage(pages[+b.dataset.i].id);go(+b.dataset.i)}});
-{const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting&&e.intersectionRatio>=.55){cur=pages.indexOf(e.target);syncNav()}}),{root:track,threshold:[.55,.8,1]});pages.forEach(p=>io.observe(p))}
+{const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting&&e.intersectionRatio>=.55){cur=pages.indexOf(e.target);syncNav();pgLog(cur)}}),{root:track,threshold:[.55,.8,1]});pages.forEach(p=>io.observe(p))}
 
 /* ---------- REPORTS sub-tabs ---------- */
 const REP_NAME={chart:'📊 تقرير بياني',bperm:'💰 رصيد العهد',perm:'📋 تقرير العهد',log:'🗂️ سجل الحركات',reg:'📒 سجل العهد',clr:'🧾 التسويات (Clear)',stm:'📑 كشف التسوية'};
@@ -2529,7 +2529,7 @@ function ctlCheck(){
       const d=dateOfRow({date:r.date}),c=r._at?String(r._at).slice(0,10):'';if(d&&c&&Math.floor((new Date(c)-new Date(d))/864e5)>7)add('orange','سطر اتسجل بتاريخ قديم',w+' · التاريخ '+dmy(d)+' واتسجل '+c)})});
   return out}
 const CTL={tab:'aud',rows:[]};
-function ctlTabs(){const T=[['aud','📜 سجل التعديلات'],['chk','🔎 فحص السلامة']];if(isOwner())T.push(['bk','💾 النسخ الاحتياطي'],['sec','🔐 الأمان والقفل']);
+function ctlTabs(){const T=[['aud','📜 سجل التعديلات'],['mv','🗂️ سجل الحركات'],['chk','🔎 فحص السلامة']];if(isOwner())T.push(['bk','💾 النسخ الاحتياطي'],['sec','🔐 الأمان والقفل']);
   $('#ctl-tabs').innerHTML=T.map(x=>'<button class="btn'+(CTL.tab===x[0]?' on':'')+'" data-ct="'+x[0]+'">'+x[1]+'</button>').join('')}
 async function audLoad(days){const col=LS.col('audit');if(!col||!SEC.has())return[];let snap;const from=days?Date.now()-days*864e5:0;
   try{snap=from?await col.where('t','>=',from).get():await col.get()}catch(e){snap=await col.get()}
@@ -2555,15 +2555,15 @@ function dlines(d){
   return L}
 const dstr=d=>dlines(d).join('\n');
 async function ctlRender(){ctlTabs();const B=$('#ctl-body');
-  if(CTL.tab==='aud'){
+  if(CTL.tab==='aud'||CTL.tab==='mv'){const MV=CTL.tab==='mv';
     B.innerHTML='<div class="sk" style="padding:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><span>من</span><input type="date" id="au-f"><span>إلى</span><input type="date" id="au-t"><select id="au-u"><option value="">كل المستخدمين</option></select><input id="au-q" placeholder="بحث في الإجراء أو المرجع" style="min-width:200px"><button class="btn on" id="au-7">آخر 7 أيام</button><button class="btn" id="au-all">الكل</button><button class="btn" id="au-x">Excel</button><span id="au-n" class="sub"></span></div><div class="sk" style="padding:10px;overflow:auto;max-height:70vh"><table class="usrtbl" id="au-tbl"></table></div>';
     const draw=()=>{const f=$('#au-f').value,t=$('#au-t').value,u=$('#au-u').value,q=$('#au-q').value.trim().toLowerCase();
-      const R=CTL.rows.filter(r=>(!f||r.at.slice(0,10)>=f)&&(!t||r.at.slice(0,10)<=t)&&(!u||r.u===u)&&(!q||(r.a+' '+r.r+' '+dstr(r.d)).toLowerCase().includes(q)));CTL.view=R;
-      $('#au-n').textContent='عدد الحركات: '+R.length;
+      const R=CTL.rows.filter(r=>(!f||r.at.slice(0,10)>=f)&&(!t||r.at.slice(0,10)<=t)&&(!u||r.u===u)&&(MV||r.a==='تعديل بيانات')&&(!q||(r.a+' '+r.r+' '+dstr(r.d)).toLowerCase().includes(q)));CTL.view=R;
+      $('#au-n').textContent=(MV?'عدد الحركات: ':'عدد التعديلات: ')+R.length;
       $('#au-tbl').innerHTML='<tr><th>الوقت</th><th>المستخدم</th><th>الإجراء</th><th>المرجع</th><th>التفاصيل (قبل / بعد / سبب)</th></tr>'+R.slice(0,400).map(r=>'<tr><td dir="ltr">'+esc(r.at)+'</td><td>'+esc(r.u)+'</td><td>'+esc(r.a)+'</td><td>'+esc(r.r)+'</td><td class="au-d">'+dlines(r.d).map(l=>'<div>'+esc(l)+'</div>').join('')+'</td></tr>').join('')+(R.length>400?'<tr><td colspan="5">اتعرض أول 400 بس، حمّل Excel للكل</td></tr>':'')};
     const load=async days=>{$('#au-n').textContent='جاري التحميل…';CTL.rows=await audLoad(days);const us=Array.from(new Set(CTL.rows.map(r=>r.u))).sort();$('#au-u').innerHTML='<option value="">كل المستخدمين</option>'+us.map(x=>'<option>'+esc(x)+'</option>').join('');draw()};
     $('#au-7').onclick=()=>load(7);$('#au-all').onclick=()=>load(0);['au-f','au-t','au-u','au-q'].forEach(i=>$('#'+i).addEventListener('input',draw));
-    $('#au-x').onclick=()=>downloadXlsx('WD-Custody-Audit.xlsx',[{name:'Audit',widths:[20,16,26,34,80],aoa:[['الوقت','المستخدم','الإجراء','المرجع','التفاصيل']].concat((CTL.view||[]).map(r=>[r.at,r.u,r.a,r.r,dstr(r.d)]))}]);
+    $('#au-x').onclick=()=>downloadXlsx(MV?'WD-Custody-Movements.xlsx':'WD-Custody-Edits.xlsx',[{name:MV?'Movements':'Edits',widths:[20,16,26,34,80],aoa:[['الوقت','المستخدم','الإجراء','المرجع','التفاصيل']].concat((CTL.view||[]).map(r=>[r.at,r.u,r.a,r.r,dstr(r.d)]))}]);
     load(7)}
   else if(CTL.tab==='chk'){
     const I=ctlCheck(),c={red:I.filter(x=>x.s==='red'),orange:I.filter(x=>x.s==='orange')};
