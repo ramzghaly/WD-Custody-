@@ -791,7 +791,7 @@ const LS=(()=>{
       try{
         const c=window.claude&&window.claude.use?await Promise.race([window.claude.use('db'),new Promise(r=>setTimeout(()=>r(null),10000))]):await fbOpen();
         if(!c)return false;db=c;o.shared=true;return true;
-      }catch(e){console.warn('db open',e);db=null;o.shared=false;return false}
+      }catch(e){console.warn('db open',e);o.err=e;db=null;o.shared=false;return false}
     },
     async init(){
       if(!db||!SEC.has())return false;
@@ -2734,7 +2734,9 @@ async function buildApp(){
   });
   window.lgInit=async function(){
     msg.textContent='جاري التحميل…';go.disabled=true;
-    if(!(await LS.open())){$('#lg-note').textContent='⚠ السيستم محتاج اتصال بقاعدة البيانات المشتركة. افتحه من claude.ai.';msg.textContent='مفيش اتصال';return}
+    if(!(await LS.open())){const e=LS.err,c=String(e&&e.code||e&&e.message||'').slice(0,80);
+      const why=window.claude?'افتحه من claude.ai.':(/operation-not-allowed|admin-restricted/.test(c)?'فعّل Anonymous من Firebase ← Authentication ← Sign-in method.':/not-found|does not exist/.test(c)?'اعمل Firestore Database من Firebase (Create database).':/permission-denied/.test(c)?'انشر قواعد الأمان (firestore.rules) من Firebase ← Firestore ← Rules.':/network|unavailable|Failed to fetch|import/i.test(c)?'اتأكد من الإنترنت وجرب Ctrl+F5.':'صوّر الرسالة دي وابعتها.');
+      $('#lg-note').textContent='⚠ السيستم محتاج اتصال بقاعدة البيانات المشتركة. '+why+(c?' ('+c+')':'');msg.textContent='مفيش اتصال';return}
     try{try{await secLoad();SECERR=false}catch(e){SECERR=true;throw e}const s=await LS.doc('wdc/wdc_owner_h').get(),sx=dd(s);LEGH=(sx&&sx.v)||''}catch(e){console.warn(e)}
     try{for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&k.indexOf('wdc_')===0)localStorage.removeItem(k)}}catch(e){}
     let by='';try{by=sessionStorage.getItem('wdc_bye')||'';sessionStorage.removeItem('wdc_bye')}catch(e){}
