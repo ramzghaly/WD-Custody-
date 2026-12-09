@@ -2,7 +2,7 @@
   "name": "WD Custody",
   "short_name": "WD Custody",
   "description": "نظام العهد والتسويات - Wadi Degla Clubs",
-  "id": "/WD-Custody-/",
+  "id": "/WD-Custody/",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
