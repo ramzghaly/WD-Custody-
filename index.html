@@ -728,12 +728,13 @@ async function fbOpen(){
   const [A,F,AU]=await Promise.all([import(B+'firebase-app.js'),import(B+'firebase-firestore.js'),import(B+'firebase-auth.js')]);
   const app=A.getApps().length?A.getApp():A.initializeApp(FBCFG),au=AU.getAuth(app);
   await au.authStateReady();if(!au.currentUser)await AU.signInAnonymously(au);
-  const mk=id=>{try{return F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})},id)}catch(e){try{return F.initializeFirestore(app,{},id)}catch(e2){return F.getFirestore(app,id)}}};
+  const mk=id=>{const base={experimentalAutoDetectLongPolling:true};try{return F.initializeFirestore(app,Object.assign({localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})},base),id)}catch(e){try{return F.initializeFirestore(app,base,id)}catch(e2){return F.getFirestore(app,id)}}};
+  let ids=['default','(default)'];try{const sv=localStorage.getItem('fbdb_id');if(sv)ids=[sv].concat(ids.filter(x=>x!==sv))}catch(_){}
   let fs=null,last=null;
-  for(const id of ['(default)','default']){
+  for(const id of ids){
     const x=mk(id);
-    try{await F.getDocFromServer(F.doc(x,'sec/meta'));fs=x;break}
-    catch(e){last=e;const c=e&&e.code;if(c==='permission-denied'||c==='unavailable'){fs=x;break}}
+    try{await Promise.race([F.getDocFromServer(F.doc(x,'sec/meta')),new Promise((_,rj)=>setTimeout(()=>rj({code:'unavailable',message:'timeout '+id}),9000))]);fs=x;try{localStorage.setItem('fbdb_id',id)}catch(_){}break}
+    catch(e){last=e;if(e&&e.code==='permission-denied'){fs=x;try{localStorage.setItem('fbdb_id',id)}catch(_){}break}}
   }
   if(!fs)throw last||new Error('no firestore');
   const docA=p=>({id:p.split('/').pop(),get:()=>F.getDoc(F.doc(fs,p)),set:v=>F.setDoc(F.doc(fs,p),v),delete:()=>F.deleteDoc(F.doc(fs,p))});
