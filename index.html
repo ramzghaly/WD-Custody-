@@ -778,6 +778,7 @@ const LS=(()=>{
   let snq=Promise.resolve();const seen=new Map(),sid=x=>x.k+'~'+(x.c==null?'h':x.c);
   const o={
     shared:false,
+    isFb:()=>!!(db&&db.fb),
     getItem(k){return m.has(k)?m.get(k):null},
     setItem(k,v){v=String(v);if(m.get(k)===v)return;m.set(k,v);push(k,v)},
     removeItem(k){if(!m.has(k))return;m.delete(k);push(k,null)},
@@ -2690,6 +2691,8 @@ async function buildApp(){
     go.disabled=true;
     try{const s1=await LS.col('sec').get();let used=false;s1.docs.forEach(d=>{const x=d.data();if(x&&((x.n&&x.w)||x.v===1))used=true});
       if(!used){const s2=await LS.col('wdc').get();s2.docs.forEach(d=>{const x=d.data();if(x&&typeof x.v==='string'&&x.v.slice(0,3)==='e1:')used=true})}
+      if(used&&LS.isFb()){const mt=dd(await LS.doc('sec/meta').get());
+        if(!mt){msg.textContent='تنضيف إعداد ناقص…';for(const c of ['sec','wdc','bk','audit','secl']){const sn=await LS.col(c).get();for(const d of sn.docs)await LS.doc(c+'/'+d.id).delete()}used=false;Object.keys(SECU).forEach(k=>delete SECU[k])}}
       if(used){err.textContent='التشفير متفعّل بالفعل والداتا موجودة. مينفعش إعداد جديد. حدّث الصفحة وادخل عادي.';go.disabled=false;msg.textContent='';await secLoad().catch(()=>{});mode();return}
     }catch(e){err.textContent='تعذّر التأكد من حالة الأمان. حدّث الصفحة وجرب تاني.';go.disabled=false;return}
     msg.textContent='جاري تفعيل التشفير… سيب الصفحة مفتوحة';
@@ -2730,7 +2733,7 @@ async function buildApp(){
       for(const c of [...new Set([v,v.trim(),v+' ',fc(v),fc(v.trim())])]){try{await SEC.unwrap(c,r);okp=true;break}catch(x){}}
       if(!okp){try{localStorage.removeItem('lg_rem')}catch(_){}await fail(n,'wrong_password');return}
       setAtt({});try{if($('#lg-rem').checked)localStorage.setItem('lg_rem',JSON.stringify({n:r.n,p:v,e:Date.now()+30*864e5}));else localStorage.removeItem('lg_rem')}catch(_){}await enter(r.n);
-    }catch(x){console.error(x);err.textContent='حصلت مشكلة. حاول تاني.'}finally{go.disabled=false}
+    }catch(x){console.error(x);err.textContent='حصلت مشكلة. حاول تاني.'+(x&&(x.code||x.message)?' ('+String(x.code||x.message).slice(0,90)+')':'')}finally{go.disabled=false}
   });
   window.lgInit=async function(){
     msg.textContent='جاري التحميل…';go.disabled=true;
