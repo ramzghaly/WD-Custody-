@@ -2694,7 +2694,7 @@ async function buildApp(){
       if(used&&LS.isFb()){const mt=dd(await LS.doc('sec/meta').get());
         if(!mt){msg.textContent='تنضيف إعداد ناقص…';for(const c of ['sec','wdc','bk','audit','secl']){const sn=await LS.col(c).get();for(const d of sn.docs)await LS.doc(c+'/'+d.id).delete()}used=false;Object.keys(SECU).forEach(k=>delete SECU[k])}}
       if(used){err.textContent='التشفير متفعّل بالفعل والداتا موجودة. مينفعش إعداد جديد. حدّث الصفحة وادخل عادي.';go.disabled=false;msg.textContent='';await secLoad().catch(()=>{});mode();return}
-    }catch(e){err.textContent='تعذّر التأكد من حالة الأمان. حدّث الصفحة وجرب تاني.';go.disabled=false;return}
+    }catch(e){console.error('setup check',e);err.textContent='تعذّر التأكد من حالة الأمان. حدّث الصفحة وجرب تاني. ('+String(e&&(e.code||e.message)||e).slice(0,100)+')';go.disabled=false;return}
     msg.textContent='جاري تفعيل التشفير… سيب الصفحة مفتوحة';
     await SEC.gen();const w=await SEC.wrap(p),rcode=SEC.code(20),rw=await SEC.wrap(SEC.norm(rcode));
     await LS.init();
