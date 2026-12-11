@@ -657,7 +657,7 @@ table.eg th,.pklist th,#rq-list th{border-bottom:1px solid #cbd5e1!important}
 
 <!-- CONTROL -->
 <section class="page" id="p-ctl" data-name="🛡️ الرقابة">
-  <div class="ptitle"><svg class="pchar" viewBox="-4 0 338 160" style="width:120px"><use href="#c-podium"/></svg><h2>الرقابة الداخلية</h2><span class="sub">سجل التعديلات · سجل الحركات · فحص السلامة · النسخ الاحتياطي · الأمان وقفل الفترة</span></div>
+  <div class="ptitle"><svg class="pchar" viewBox="-4 0 338 160" style="width:120px"><use href="#c-podium"/></svg><h2>الرقابة الداخلية</h2><span class="sub">سجل التعديلات · سجل الحركات · سجل العهد · فحص السلامة · النسخ الاحتياطي · الأمان وقفل الفترة</span></div>
   <div class="sk" id="ctl-tabs" style="padding:10px;display:flex;gap:8px;flex-wrap:wrap"></div>
   <div id="ctl-body"></div>
 </section>
@@ -1907,7 +1907,7 @@ function buildHome(){
     card('blue','عهد مؤقتة مفتوحة',money(temp.length),'متبقي '+money(sum(temp)))+
     card('','أصحاب عهد مفتوحة',money(ppl),'موظف');
   const pgi=id=>pages.findIndex(p=>p.id===id);
-  const L=[['','طلب صرف عهدة','طلب صرف عهدة مستديمة · طلب صرف عهدة مؤقتة',String(pgi('p-rq'))],['Tab 1','استلام مستندات','إصدار سيريال وإيصال استلام المستندات (مستديمة / مؤقتة)',String(pgi('p-t1'))],['Tab 2','التسوية','Direct Invoice · Tax Invoice with PO · Casual · Petty Cash',String(pgi('p-t2'))],['','العهد المسجلة','العهد اللي اتسوت بالكامل والمتبقي فيها صفر',String(pgi('p-cl'))],['','تقارير','ملخص العهد، وسجل العهد، والتسويات',String(pgi('p-rep'))],['','التكويد','أكواد الموظفين · مراكز الاوامر (Order) · حسابات GL · الموردين',String(pgi('p-cod'))],['','الرقابة','سجل التعديلات · فحص السلامة · النسخ الاحتياطي · قفل الفترة',String(pgi('p-ctl'))]];
+  const L=[['','طلب صرف عهدة','طلب صرف عهدة مستديمة · طلب صرف عهدة مؤقتة',String(pgi('p-rq'))],['Tab 1','استلام مستندات','إصدار سيريال وإيصال استلام المستندات (مستديمة / مؤقتة)',String(pgi('p-t1'))],['Tab 2','التسوية','Direct Invoice · Tax Invoice with PO · Casual · Petty Cash',String(pgi('p-t2'))],['','العهد المسجلة','العهد اللي اتسوت بالكامل والمتبقي فيها صفر',String(pgi('p-cl'))],['','تقارير','ملخص العهد، وسجل العهد، والتسويات',String(pgi('p-rep'))],['','التكويد','أكواد الموظفين · مراكز الاوامر (Order) · حسابات GL · الموردين',String(pgi('p-cod'))],['','الرقابة','سجل التعديلات · سجل الحركات · سجل العهد · فحص السلامة · النسخ الاحتياطي · قفل الفترة',String(pgi('p-ctl'))]];
   const card2=l=>'<div class="sk linkcard" role="button" tabindex="0" data-go="'+l[3]+'"><h3>'+(l[0]?'<span class="tg">'+l[0]+'</span>':'')+l[1]+'</h3><p>'+l[2]+'</p></div>';
   $('#links').innerHTML=L.map(card2).join('');
   const R=[['📊','تقرير بياني','رسم بياني: أصل العهدة · الاستعاضة · التسوية · الرصيد · فلتر فترة وموظف','4:chart'],['📋','تقرير العهد','السيريال · نوع العهدة · الموظف · المستلم · صافي المسوّى · المتبقي · حالة التسوية','4:perm'],['💰','رصيد العهد','لكل موظف ولكل نوع عهدة: المطلوب صرفه · الاستعاضة · تسوية العهد المسجلة · الرصيد','4:bperm'],['🗂️','سجل الحركات','كل الحركات اللي اتعملت على السيستم بكل العواميد وتاريخها واسم اليوزر','4:log']];
@@ -2554,40 +2554,87 @@ function dlines(d){
   Object.keys(d).forEach(k=>{if(k==='عدد قبل'||k==='عدد بعد'||k==='سطور اتغيرت'||k==='تفاصيل')return;const v=d[k];L.push(k+': '+(v&&typeof v==='object'?fobj(v):v))});
   return L}
 const dstr=d=>dlines(d).join('\n');
-/* ---------- سجل العهد: سطر واحد لكل سيريال + مراحله ---------- */
-const CUSTG=[['rec','استلام'],['st','بدء التسوية'],['ls','آخر تسوية'],['pd','Paid'],['rp','استعاضة'],['cl','غلق التسوية']];
+/* ---------- سجل العهد: سطر واحد لكل سيريال + مراحله (+ الملغي) ---------- */
+const CUSTG=[['rec','استلام'],['st','بدء التسوية'],['ls','آخر تسوية'],['pd','Paid'],['rp','استعاضة'],['cl','غلق التسوية'],['cn','إلغاء']];
 function cuFmt(a){a=String(a||'');const m=/^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})/.exec(a);return m?dmy(m[1])+' '+m[2]:a}
+function cuSers(txt){const t=String(txt||''),m=t.match(/CUS-\d{4}-\d{2}-\d{4}/g)||[];if(m.length===2&&t.includes('…')){const a=/^(CUS-\d{4}-\d{2}-)(\d{4})$/.exec(m[0]),b=/^(CUS-\d{4}-\d{2}-)(\d{4})$/.exec(m[1]);if(a&&b&&a[1]===b[1]){const o=[];for(let n=+a[2];n<=+b[2]&&o.length<500;n++)o.push(a[1]+String(n).padStart(4,'0'));return o}}return m}
 function cuBuild(ar){
-  const cl=new Set(clDone()),cm=store.get('wdc_cl_meta',{})||{},clEv={};
-  (ar||[]).slice().sort((a,b)=>a.t-b.t).forEach(x=>{if(x.a==='غلق تسوية')clEv[x.r]={at:x.at,by:x.u};else if(x.a==='إعادة فتح تسوية')delete clEv[x.r]});
-  const paid=store.get('wdc_paid',[])||[],rq=['pr','tr'].flatMap(t=>rqList(t).filter(r=>r&&r.serial)),out=[];
-  t1HistE().forEach(b=>(b.rows||[]).forEach(r=>{const sr=String(r.serial||'').trim();if(!sr)return;
+  const cl=new Set(clDone()),cm=store.get('wdc_cl_meta',{})||{},clEv={},canc={};
+  const A=(ar||[]).slice().sort((a,b)=>a.t-b.t);
+  A.forEach(x=>{if(x.a==='غلق تسوية')clEv[x.r]={at:x.at,by:x.u};else if(x.a==='إعادة فتح تسوية')delete clEv[x.r];
+    else if(x.a==='حذف عهدة من إيصال استلام'){const d=x.d&&typeof x.d==='object'?x.d:{};cuSers(x.r).forEach(sr=>{canc[sr]={at:x.at,by:x.u,why:d['سبب']||'',emp:d['الموظف']||'',amount:d['المبلغ']===undefined?'':num(d['المبلغ'])}})}
+    else if(x.a==='حذف إيصال استلام عهدة'){const d=x.d&&typeof x.d==='object'?x.d:{};cuSers(x.r).forEach(sr=>{canc[sr]={at:x.at,by:x.u,why:d['سبب']||'',emp:'',amount:''}})}});
+  const paid=store.get('wdc_paid',[])||[],rq=['pr','tr'].flatMap(t=>rqList(t).filter(r=>r&&r.serial)),out=[],have=new Set();
+  const E={at:'',by:''};
+  t1HistE().forEach(b=>(b.rows||[]).forEach(r=>{const sr=String(r.serial||'').trim();if(!sr)return;have.add(sr);
     const rows=T2TYPES5.flatMap(k=>(store.get('wdc_t2_'+k+'_'+sr,[])||[]).filter(t2Used)),
       ats=rows.filter(x=>x._at).sort((a,c)=>String(a._at).localeCompare(String(c._at))),
       lts=rows.map(x=>({at:x._mt||x._at||'',by:x._mb||x._by||''})).filter(x=>x.at).sort((a,c)=>String(a.at).localeCompare(String(c.at))),
       pds=paid.filter(z=>z.serial===sr&&z._at).sort((a,c)=>String(a._at).localeCompare(String(c._at))),
       rps=rq.filter(z=>z.serial===sr&&z._at).sort((a,c)=>String(a._at).localeCompare(String(c._at)));
-    const amount=num(r.amount),settled=r2(t2SerialTotal(sr)),isC=cl.has(sr),cv=isC?(cm[sr]||clEv[sr]||{at:'',by:''}):null;
+    const amount=num(r.amount),settled=r2(t2SerialTotal(sr)),isC=cl.has(sr),cv=isC?(cm[sr]||clEv[sr]||E):null;
     let status;if(isC)status='مغلقة';else if(settled>0.004&&Math.abs(r2(amount-settled))<0.005)status='متسوية بالكامل · مستنية الغلق';else if(settled>0.004)status='تسوية جزئية · متبقي '+money2(r2(amount-settled));else status='مستلمة · لسه ماتسوتش';
-    const L=a=>a?{at:cuFmt(a.at||a._at),by:a.by||a._by||''}:{at:'',by:''};
-    out.push({serial:sr,type:r.otype||(b.type==='p'?'مستديمة':'مؤقتة'),emp:String(r.name||'').trim(),amount,status,
+    const L=a=>a?{at:cuFmt(a.at||a._at),by:a.by||a._by||''}:E;
+    out.push({serial:sr,type:r.otype||(b.type==='p'?'مستديمة':'مؤقتة'),emp:String(r.name||'').trim(),amount,status,why:'',
       rec:{at:(b.date?dmy(b.date):'')+(b.time?' '+b.time:''),by:b.receiver||''},
-      st:L(ats[0]),ls:L(lts[lts.length-1]),pd:L(pds[pds.length-1]),rp:L(rps[rps.length-1]),cl:isC?L(cv):{at:'',by:''}})}));
+      st:L(ats[0]),ls:L(lts[lts.length-1]),pd:L(pds[pds.length-1]),rp:L(rps[rps.length-1]),cl:isC?L(cv):E,cn:E})}));
+  /* الملغي: من سجل الحركات + الأرقام الناقصة في التسلسل */
+  const miss=new Map();Object.keys(canc).forEach(sr=>{if(!have.has(sr))miss.set(sr,canc[sr])});
+  const byP={};have.forEach(sr=>{const m=/^(CUS-\d{4}-\d{2}-)(\d{4})$/.exec(sr);if(m){(byP[m[1]]=byP[m[1]]||[]).push(+m[2])}});
+  Object.keys(byP).forEach(pf=>{const n=byP[pf],lo=Math.min(...n),hi=Math.max(...n),set=new Set(n);for(let k=lo;k<=hi&&k-lo<5000;k++){const sr=pf+String(k).padStart(4,'0');if(!set.has(k)&&!miss.has(sr))miss.set(sr,{at:'',by:'',why:'',emp:'',amount:''})}});
+  miss.forEach((c,sr)=>out.push({serial:sr,type:'',emp:c.emp||'',amount:c.amount===''?'':c.amount,status:'تم الإلغاء',why:c.why||(c.at?'':'رقم ناقص في التسلسل'),
+    rec:E,st:E,ls:E,pd:E,rp:E,cl:E,cn:{at:cuFmt(c.at),by:c.by||''}}));
   return out.sort((a,b)=>String(a.serial).localeCompare(String(b.serial),undefined,{numeric:true}))}
-async function cuRender(){const B=$('#ctl-body');
-  B.innerHTML='<div class="sk" style="padding:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="cu-q" placeholder="بحث: سيريال / موظف / مستخدم" style="min-width:220px"><select id="cu-s"><option value="">كل الحالات</option><option>مغلقة</option><option>مستنية الغلق</option><option>تسوية جزئية</option><option>لسه ماتسوتش</option></select><button class="btn" id="cu-x">Excel</button><span id="cu-n" class="sub">جاري التحميل…</span></div><div class="sk" style="padding:10px;overflow:auto;max-height:70vh"><table class="usrtbl" id="cu-tbl"></table></div>';
-  let ar=[];try{ar=await audLoad(0)}catch(e){}
-  const ALL=cuBuild(ar);CTL.cu=ALL;
-  const draw=()=>{const q=$('#cu-q').value.trim().toLowerCase(),st=$('#cu-s').value;
-    const R=ALL.filter(x=>(!st||x.status.includes(st))&&(!q||(x.serial+' '+x.emp+' '+CUSTG.map(g=>x[g[0]].by).join(' ')).toLowerCase().includes(q)));CTL.cuV=R;
-    $('#cu-n').textContent='عدد العهد: '+R.length+' · إجمالي المبلغ: '+money2(R.reduce((a,x)=>a+x.amount,0));
-    $('#cu-tbl').innerHTML='<tr><th rowspan="2">Serial</th><th rowspan="2">النوع</th><th rowspan="2">الموظف</th><th rowspan="2">المبلغ</th><th rowspan="2">الحالة</th>'+CUSTG.map(g=>'<th colspan="2">'+g[1]+'</th>').join('')+'</tr><tr>'+CUSTG.map(()=>'<th>التاريخ والوقت</th><th>اليوزر</th>').join('')+'</tr>'+
-      R.slice(0,600).map(x=>'<tr><td dir="ltr"><b>'+esc(x.serial)+'</b></td><td>'+esc(x.type)+'</td><td>'+esc(x.emp)+'</td><td>'+money2(x.amount)+'</td><td>'+esc(x.status)+'</td>'+CUSTG.map(g=>'<td dir="ltr">'+esc(x[g[0]].at)+'</td><td>'+esc(x[g[0]].by)+'</td>').join('')+'</tr>').join('')+(R.length>600?'<tr><td colspan="17">اتعرض أول 600 بس، حمّل Excel للكل</td></tr>':'')};
-  ['cu-q','cu-s'].forEach(i=>$('#'+i).addEventListener('input',draw));
-  $('#cu-x').onclick=()=>downloadXlsx('WD-Custody-Register-Log.xlsx',[{name:'سجل العهد',widths:[22,10,24,12,28].concat(CUSTG.flatMap(()=>[18,14])),rtl:true,aoa:[['Serial','النوع','الموظف','المبلغ','الحالة'].concat(CUSTG.flatMap(g=>[g[1]+' - التاريخ والوقت',g[1]+' - اليوزر']))].concat((CTL.cuV||[]).map(x=>[x.serial,x.type,x.emp,x.amount,x.status].concat(CUSTG.flatMap(g=>[x[g[0]].at,x[g[0]].by]))))}]);
-  draw()}
+
+/* ---------- عرض موحّد لتبويبات السجلات الثلاثة (VGrid + فلتر هيدر + PDF) ---------- */
+const LV={sel:{},grid:null,pdf:null,def:null,rows:[],view:[]};
+const lvDisp=(r,h)=>{const c=LV.def.cols.find(x=>x.l===h),v=c?c.get(r):'';return v===''||v==null?'(فاضي)':String(v)};
+function lvBase(){const D=LV.def;if(!D)return[];const f=$('#lv-f1'),t=$('#lv-t1'),u=$('#lv-u');
+  return LV.rows.filter(r=>D.keep(r)&&(!f||!f.value||String(r.at).slice(0,10)>=f.value)&&(!t||!t.value||String(r.at).slice(0,10)<=t.value)&&(!u||!u.value||r.u===u.value))}
+function lvFilter(){const D=LV.def;if(!D||!LV.grid)return;const q=$('#lv-q').value.trim().toLowerCase(),cf=Object.keys(LV.sel).filter(h=>LV.sel[h]);
+  LV.view=lvBase().filter(r=>(!q||D.cols.map(c=>c.get(r)).join(' ').toLowerCase().includes(q))&&cf.every(h=>LV.sel[h].has(lvDisp(r,h))));
+  $$('#lv-xl .vhn .hc').forEach((e,i)=>{if(i)e.classList.toggle('fon',!!LV.sel[D.cols[i-1].l])});
+  LV.grid.setRows(LV.view);$('#lv-n').textContent=D.count(LV.view)+' · من إجمالي '+money(lvBase().length);
+  if(LV.pdf&&!$('#lv-pdf').hidden)LV.pdf.refresh()}
+async function lvRender(){const tab=CTL.tab,B=$('#ctl-body'),isLg=tab==='lg';
+  const AUC=[{l:'الوقت',w:150,get:r=>r.at},{l:'المستخدم',w:120,get:r=>r.u},{l:'الإجراء',w:190,get:r=>r.a},{l:'المرجع',w:240,get:r=>r.r},{l:'التفاصيل (قبل / بعد / سبب)',w:760,get:r=>dlines(r.d).join(' | ')}];
+  const LGC=[{l:'Serial',w:175,get:r=>r.serial},{l:'النوع',w:80,get:r=>r.type},{l:'الموظف',w:170,get:r=>r.emp},{l:'المبلغ',w:100,n:1,get:r=>r.amount===''?'':money2(r.amount)},{l:'الحالة',w:200,get:r=>r.status}]
+    .concat(CUSTG.flatMap(g=>[{l:g[1]+' · التاريخ والوقت',w:150,get:r=>r[g[0]].at},{l:g[1]+' · اليوزر',w:110,get:r=>r[g[0]].by}])).concat([{l:'سبب الإلغاء',w:220,get:r=>r.why}]);
+  const sumTxt=a=>a.length+' سيريال';
+  LV.def=isLg?{cols:LGC,keep:()=>true,count:V=>'عدد العهد: '+V.length+' · إجمالي المبلغ (من غير الملغي): '+money2(V.reduce((a,x)=>a+(x.amount===''||x.status==='تم الإلغاء'?0:x.amount),0)),title:'سجل العهد',pdfName:'WD-Custody-Register-Log.pdf',xlsx:'WD-Custody-Register-Log.xlsx',
+      pdfH:['Serial','الموظف','المبلغ','الحالة'].concat(CUSTG.map(g=>g[1])),pdfN:[2],pdfR:r=>[r.serial,r.emp,r.amount===''?'':money2(r.amount),r.status].concat(CUSTG.map(g=>(r[g[0]].at+' '+r[g[0]].by).trim())),land:true}
+    :{cols:AUC,keep:r=>tab==='mv'||r.a==='تعديل بيانات',count:V=>(tab==='mv'?'عدد الحركات: ':'عدد التعديلات: ')+V.length,title:tab==='mv'?'سجل الحركات':'سجل التعديلات',pdfName:tab==='mv'?'WD-Custody-Movements-Log.pdf':'WD-Custody-Edits-Log.pdf',xlsx:tab==='mv'?'WD-Custody-Movements.xlsx':'WD-Custody-Edits.xlsx',
+      pdfH:['الوقت','المستخدم','الإجراء','المرجع','التفاصيل'],pdfN:[],pdfR:r=>[r.at,r.u,r.a,r.r,dlines(r.d).join(' | ').slice(0,150)]};
+  const D=LV.def;LV.sel={};LV.rows=[];LV.view=[];
+  B.innerHTML='<div class="sk filters" style="padding:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">'+
+    (isLg?'':'<span>من</span><input type="date" id="lv-f1"><span>إلى</span><input type="date" id="lv-t1"><select id="lv-u"><option value="">كل المستخدمين</option></select><button class="btn on" id="lv-7">آخر 7 أيام</button><button class="btn" id="lv-all">الكل</button>')+
+    '<input id="lv-q" placeholder="بحث في كل الأعمدة" style="min-width:200px"><button class="btn sm" id="lv-clear">مسح الفلاتر</button>'+
+    '<span class="topacts"><button class="btn on" data-v="xl">📊 Excel</button><button class="btn" data-v="pdf">📄 PDF</button><button class="btn red" data-d="pdf">⬇ تنزيل PDF</button></span><span id="lv-n" class="sub">جاري التحميل…</span></div>'+
+    '<div id="lv-top" class="egtop"></div><div class="pane" id="lv-xl" style="flex:none;height:calc(100vh - 380px);min-height:380px"></div><div class="pane" id="lv-pdf" hidden></div>';
+  const cols=D.cols.map(c=>({l:c.l,w:c.w,n:c.n||0,get:c.get}));
+  LV.grid=new VGrid($('#lv-xl'),cols,{noRuler:true,ownTop:1});
+  {const W=54+cols.reduce((a,c)=>a+c.w,0),top=$('#lv-top'),sc=LV.grid.sc;top.innerHTML='<div style="width:'+W+'px;height:1px"></div>';let lk=0;const sy=(a,b)=>a.addEventListener('scroll',()=>{if(lk){lk=0;return}if(b.scrollLeft!==a.scrollLeft){lk=1;b.scrollLeft=a.scrollLeft}},{passive:true});sy(top,sc);sy(sc,top)}
+  LV.pdf=new PdfView($('#lv-pdf'),{landscape:true,build:()=>{const tb={id:'lv',head:th(D.pdfH),cls:''};
+    const items=LV.view.map(r=>({tbl:tb,u:1,html:td(D.pdfR(r),D.pdfN)}));return paged(items,D.land?30:34,D.title,D.count(LV.view))}});
+  const xl=$('#lv-xl'),pf=$('#lv-pdf');LV.pdf.nameFn=()=>D.pdfName;
+  const bar=B.querySelector('.topacts');
+  LV.pdf.onClose=()=>{xl.hidden=false;pf.hidden=true;$$('[data-v]',bar).forEach(b=>b.classList.toggle('on',b.dataset.v==='xl'));LV.grid.render()};
+  const xlsx=()=>downloadXlsx(D.xlsx,[{name:D.title,widths:D.cols.map(c=>Math.max(10,Math.round(c.w/7))),rtl:true,aoa:[D.cols.map(c=>c.l)].concat(LV.view.map(r=>D.cols.map(c=>c.get(r))))}]);
+  bar.addEventListener('click',e=>{const v=e.target.closest('[data-v]'),d=e.target.closest('[data-d]');
+    if(v){const p=v.dataset.v==='pdf';xl.hidden=p;pf.hidden=!p;$$('[data-v]',bar).forEach(b=>b.classList.toggle('on',b===v));if(p)LV.pdf.refresh();else{LV.grid.render();xlsx()}}
+    if(d)LV.pdf.download(D.pdfName)});
+  headFilter({host:'#lv-xl',labels:D.cols.map(c=>c.l),all:lvBase,disp:lvDisp,sel:()=>LV.sel,change:lvFilter,sc:LV.grid.sc});
+  $('#lv-q').addEventListener('input',lvFilter);
+  $('#lv-clear').onclick=()=>{LV.sel={};$('#lv-q').value='';if(!isLg){$('#lv-f1').value='';$('#lv-t1').value='';$('#lv-u').value=''}lvFilter()};
+  const load=async days=>{$('#lv-n').textContent='جاري التحميل…';let rows;
+    if(isLg){let ar=[];try{ar=await audLoad(0)}catch(e){}rows=cuBuild(ar)}else rows=await audLoad(days);
+    if(CTL.tab!==tab||LV.def!==D)return;LV.rows=rows;
+    if(!isLg){const u=$('#lv-u'),cv=u.value,us=Array.from(new Set(rows.map(r=>r.u))).sort();u.innerHTML='<option value="">كل المستخدمين</option>'+us.map(x=>'<option>'+esc(x)+'</option>').join('');u.value=us.includes(cv)?cv:''}
+    lvFilter();requestAnimationFrame(()=>{LV.grid.render()})};
+  if(!isLg){['lv-f1','lv-t1','lv-u'].forEach(i=>$('#'+i).addEventListener('input',lvFilter));$('#lv-7').onclick=()=>load(7);$('#lv-all').onclick=()=>load(0)}
+  await load(isLg?0:7)}
 async function ctlRender(){ctlTabs();const B=$('#ctl-body');
-  if(CTL.tab==='lg'){return cuRender()}
+  if(CTL.tab==='lg'||CTL.tab==='aud'||CTL.tab==='mv'){return lvRender()}
   if(CTL.tab==='aud'||CTL.tab==='mv'){const MV=CTL.tab==='mv';
     B.innerHTML='<div class="sk" style="padding:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><span>من</span><input type="date" id="au-f"><span>إلى</span><input type="date" id="au-t"><select id="au-u"><option value="">كل المستخدمين</option></select><input id="au-q" placeholder="بحث في الإجراء أو المرجع" style="min-width:200px"><button class="btn on" id="au-7">آخر 7 أيام</button><button class="btn" id="au-all">الكل</button><button class="btn" id="au-x">Excel</button><span id="au-n" class="sub"></span></div><div class="sk" style="padding:10px;overflow:auto;max-height:70vh"><table class="usrtbl" id="au-tbl"></table></div>';
     const draw=()=>{const f=$('#au-f').value,t=$('#au-t').value,u=$('#au-u').value,q=$('#au-q').value.trim().toLowerCase();
