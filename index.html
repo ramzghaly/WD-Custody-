@@ -2498,7 +2498,10 @@ function presList(){const out=[],now=Date.now();(LS.keys?LS.keys():[]).forEach(k
 function usrPresRender(){const b=$('#usr-on');if(!b)return;const L=presList();
   b.innerHTML='<b>🟢 فاتحين السيستم دلوقتي ('+L.length+'):</b> '+L.map(n=>'<span class="onb">'+esc(n)+(ME&&String(n).toLowerCase()===ME.toLowerCase()?' (أنا)':'')+'</span>').join(' ');
   $$('#usr-tbl [data-on]').forEach(c=>{const on=L.some(n=>String(n).toLowerCase()===String(c.dataset.on).toLowerCase());c.innerHTML=on?'<span class="onb">🟢 فاتح</span>':'<span style="color:var(--mut,#888);font-size:11px">⚪ مش فاتح</span>'})}
-function idleArm(){clearTimeout(IDLE);IDLE=setTimeout(()=>{if(ME)doLogout('idle')},5*60*1000)}
+const IDLE_MS=30*60*1000;let IDLE_LAST=Date.now();
+function idleArm(){IDLE_LAST=Date.now();clearTimeout(IDLE);IDLE=setTimeout(()=>{if(ME)doLogout('idle')},IDLE_MS)}
+const idleChk=()=>{if(ME&&Date.now()-IDLE_LAST>=IDLE_MS)doLogout('idle')};
+setInterval(idleChk,30000);document.addEventListener('visibilitychange',idleChk);
 ['mousemove','keydown','click','touchstart','scroll'].forEach(ev=>document.addEventListener(ev,()=>{if(ME)idleArm()},{passive:true,capture:true}));
 (function(){
   const nav=$('#tabs');const b=document.createElement('button');b.className='btn exitbtn';b.id='exitbtn';b.textContent='⏻ خروج';
@@ -2829,7 +2832,7 @@ async function buildApp(){
     try{try{await secLoad();SECERR=false}catch(e){SECERR=true;throw e}const s=await LS.doc('wdc/wdc_owner_h').get(),sx=dd(s);LEGH=(sx&&sx.v)||''}catch(e){console.warn(e)}
     try{for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&k.indexOf('wdc_')===0)localStorage.removeItem(k)}}catch(e){}
     let by='';try{by=sessionStorage.getItem('wdc_bye')||'';sessionStorage.removeItem('wdc_bye')}catch(e){}
-    if(by)err.textContent=by==='idle'?'اتسجل خروجك تلقائي بعد 5 دقايق من غير استخدام':'تم تسجيل الخروج';
+    if(by)err.textContent=by==='idle'?'اتسجل خروجك تلقائي بعد نص ساعة من غير استخدام':'تم تسجيل الخروج';
     let lu='';try{lu=localStorage.getItem('lg_last')||''}catch(e){}nm.value=SECMETA?'':OWNER;mode();go.disabled=false;setTimeout(()=>(nm.value?pw:nm).focus(),50);
     let rm=null;try{rm=JSON.parse(localStorage.getItem('lg_rem')||'null');if(rm&&!(rm.e>Date.now()&&rm.n&&rm.p)){localStorage.removeItem('lg_rem');rm=null}}catch(_){rm=null}
     if(rm&&SECMETA){nm.value=rm.n;pw.value=rm.p;$('#lg-rem').checked=true;mode();if(!by)setTimeout(()=>{if(!go.disabled)form.requestSubmit()},150)}};
