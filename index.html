@@ -2146,7 +2146,7 @@ async function t1DelRow(row){
   const ng=t1Groups().find(h=>h.rid===T1.id);if(ng)t1Load(ng);else t1New();
   toast('اتحذفت العهدة '+sr);return false}
 function t1MakeGrid(){
-  t1Grid=new EditGrid($('#t1-gridhost'),{rows:T1.rows,min:20,blank:t1Blank,
+  t1Grid=new EditGrid($('#t1-gridhost'),{rows:T1.rows,min:40,blank:t1Blank,
     cols:t1Cols(),
     fills:[{dep:'rq',to:'otype',always:true,fn:v=>{const o=t1FcFind(v);return o?(o.x.t==='p'?'مستديمة':'مؤقتة'):''}},{dep:'rq',to:'code',always:true,fn:v=>{const o=t1FcFind(v);return o?String(o.x.r.ecode||''):''}},{dep:'rq',to:'name',always:true,fn:v=>{const o=t1FcFind(v);return o?(D.emp[String(o.x.r.ecode).trim()]||o.x.r.ename||''):''}},{dep:'rq',to:'amountfc',always:true,fn:(v,row)=>{const o=t1FcFind(v);return o?String(t1FcAvail(o,row)):''}},{dep:'rq',to:'curr',always:true,fn:v=>{const o=t1FcFind(v);return o?String(o.x.r.curr||''):''}},{dep:'rq',to:'rate',always:true,fn:v=>{const o=t1FcFind(v);return o?String(o.x.r.rate):''}},{dep:'rq',to:'cc',always:true,fn:v=>{const o=t1FcFind(v);return o?String(o.x.r.cccode||''):''}},{dep:'rq',to:'order',always:true,fn:v=>{const o=t1FcFind(v);return o?String(o.x.r.order||''):''}},{dep:'code',to:'name',fn:v=>D.emp[v.trim()]||''},{dep:'order',to:'cc',fn:v=>{const o=D.order[String(v).trim()];return o&&o.code?String(o.code):''}}],
     used:t1Used,beforeDel:t1DelRow,onChange:()=>{if(T1.saved){const g=t1Groups().find(h=>h.rid===T1.id);toast('الإيصال ده محفوظ للقراءة بس. امسح عهدة بزرار ✕ أو اضغط "إيصال جديد"');if(g)t1Load(g);return}t1Refresh()}});
@@ -2156,7 +2156,7 @@ function buildT1(){
   xl.innerHTML='<div class="typebtns"><span class="hint" id="t1-state"></span></div><div id="t1-gridhost" style="display:flex;flex:1;min-height:360px;min-width:0"></div><div class="sk foot-sum" id="t1-sum"></div>'+
    '<div class="sk note"><p>تم استلام المستندات المرفقة بالجدول أعلاه لحين المراجعة والتسجيل بالدفاتر</p><label class="fld">اليوم والوقت: <input id="t1-date" readonly style="min-width:260px"></label><label class="fld">المستلم: <input id="t1-recv" placeholder="اسم المستلم" dir="auto"></label></div>'+
    '<div class="sk hist" id="t1-hist"></div>';
-  T1.rows=Array.from({length:20},t1Blank);
+  T1.rows=Array.from({length:40},t1Blank);
   t1MakeGrid();
   t1Pdf=new PdfView($('#t1-pdf'),{landscape:false,build:()=>t1Pages(T1)});
   const bar=pageBar('t1',{xl:{get sc(){return t1Grid&&t1Grid.sc}},pdf:t1Pdf,pdfName:()=>'WD-Request-Receiving-'+T1.date+'.pdf',
@@ -2167,13 +2167,13 @@ function buildT1(){
   setInterval(()=>{if(T1.saved)return;const d=nowISO(),t=nowT();if(d!==T1.date||t!==T1.time){const ch=d!==T1.date;T1.date=d;T1.time=t;$('#t1-date').value=stampTxt(T1.date,T1.time);if(ch)t1Refresh();if(!$('#t1-pdf').hidden)t1Pdf.refresh()}},15000);
   $('#t1-recv').addEventListener('input',e=>{T1.receiver=e.target.value});
   $('#t1-gridhost').addEventListener('change',e=>{const inp=e.target;if(!inp||!inp.dataset||inp.dataset.k==null||!T1.fc)return;const k=inp.dataset.k,r=+inp.dataset.r,row=T1.rows[r];if(!row)return;
-    const dropEx=()=>{if(!row.xid)return;const j=T1.rows.findIndex(x=>x.xof===row.xid);if(j>=0)T1.rows.splice(j,1);delete row.xid;while(T1.rows.length<20)T1.rows.push(t1Blank())};
+    const dropEx=()=>{if(!row.xid)return;const j=T1.rows.findIndex(x=>x.xof===row.xid);if(j>=0)T1.rows.splice(j,1);delete row.xid;while(T1.rows.length<40)T1.rows.push(t1Blank())};
     if(k==='rq'){dropEx();t1Grid.render();t1Refresh();return}
     if(k!=='amountfc'||!String(row.rq||'').trim()||row.xof)return;
     const o=t1FcFind(row.rq);if(!o)return;const rr=o.x.r,R=t1FcAvail(o,row),T=num(row.amountfc);
     if(T>R+1e-9){const ex=r2(T-R);row.amountfc=String(R);if(!row.xid)row.xid='x'+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36);
       let j=T1.rows.findIndex(x=>x.xof===row.xid);
-      if(j<0){const nx=T1.rows[r+1];if(nx&&!t1Used(nx)){j=r+1}else{T1.rows.splice(r+1,0,t1Blank());j=r+1;if(T1.rows.length>20&&!t1Used(T1.rows[T1.rows.length-1]))T1.rows.pop()}
+      if(j<0){const nx=T1.rows[r+1];if(nx&&!t1Used(nx)){j=r+1}else{T1.rows.splice(r+1,0,t1Blank());j=r+1;if(T1.rows.length>40&&!t1Used(T1.rows[T1.rows.length-1]))T1.rows.pop()}
         const code=String(rr.ecode||'');Object.assign(T1.rows[j],{otype:o.x.t==='p'?'مستديمة':'مؤقتة',code,name:D.emp[code.trim()]||rr.ename||'',cc:String(rr.cccode||''),order:String(rr.order||''),rq:row.rq,curr:String(rr.curr||''),rate:String(rr.rate),xof:row.xid})}
       T1.rows[j].amountfc=String(ex);toast('زيادة '+ex+' '+(rr.curr||'')+' اتنقلت للسطر اللي تحته. عدّل الـ Rate لو اتصرفت بسعر مختلف')}
     else dropEx();
