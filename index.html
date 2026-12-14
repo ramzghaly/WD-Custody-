@@ -1069,8 +1069,13 @@ class EditGrid{
       const on=$('.pi.on',ddl);if(on)on.scrollIntoView({block:'nearest'});
     };
     const ddOpen=inp=>{
-      const c=this.cols.find(x=>x.k===inp.dataset.k);if(!c||!c.pick||inp.readOnly)return false;
-      const rec=(c.recent?c.recent():[]).filter(Boolean),all=c.pick(this.rows[+inp.dataset.r]);
+      const c=this.cols.find(x=>x.k===inp.dataset.k);if(!c||inp.readOnly)return false;
+      const txt=!c.pick&&(!c.t||c.t==='text')&&!c.cal&&!c.auto&&!c.chk;if(!c.pick&&!txt)return false;
+      let rec,all;
+      if(txt){/* خانة نص حرة: مسطرة تجيب اللي اتكتب قبل كده في نفس العمود (الأقرب فوق الأول) */
+        const vs=[];for(let i=+inp.dataset.r-1;i>=0;i--){const v=String((this.rows[i]||{})[c.k]==null?'':this.rows[i][c.k]).trim();if(v)vs.push(v)}
+        if(!vs.length)return false;rec=vs.slice(0,1);all=vs.map(v=>({v,l:v}))}
+      else{rec=(c.recent?c.recent():[]).filter(Boolean);all=c.pick(this.rows[+inp.dataset.r])}
       const names={};all.forEach(x=>names[String(x.v)]=x.l);
       const seen=new Set(),items=[];
       rec.forEach(v=>{v=String(v);if(!seen.has(v)){seen.add(v);items.push({v,l:names[v]||v,recent:true})}});
@@ -1098,10 +1103,10 @@ class EditGrid{
     docOn('mousedown',e=>{if(!dd.hidden&&!dd.contains(e.target))ddClose(false)},true);
     host._egClean=()=>{_docL.forEach(([t,f,c])=>document.removeEventListener(t,f,c));dd.remove();cal.remove()};
     this.sc.addEventListener('scroll',()=>{if(Date.now()-openAt>450)ddClose(false)});
-    this.tbl.addEventListener('dblclick',e=>{const i=e.target;if(i&&i.dataset&&i.dataset.k!=null)ddOpen(i)});
+    this.tbl.addEventListener('dblclick',e=>{const i=e.target;if(i&&i.dataset&&i.dataset.k!=null){const c=this.cols.find(x=>x.k===i.dataset.k);if(c&&c.pick)ddOpen(i)}});
     this.tbl.addEventListener('keydown',e=>{
       const inp=e.target;if(!inp.dataset||inp.dataset.k==null)return;
-      if(e.key===' '&&!inp.readOnly&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!String(inp.value||'').trim()){const c=this.cols.find(x=>x.k===inp.dataset.k);if(c&&c.pick){e.preventDefault();e.stopImmediatePropagation();ddOpen(inp)}}
+      if(e.key===' '&&!inp.readOnly&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!String(inp.value||'').trim()){const c=this.cols.find(x=>x.k===inp.dataset.k);if(c&&c.pick){e.preventDefault();e.stopImmediatePropagation();ddOpen(inp)}else if(c&&ddOpen(inp)){e.preventDefault();e.stopImmediatePropagation()}}
     },true);
     this.tbl.addEventListener('keydown',e=>{
       const inp=e.target;if(!inp.dataset||inp.dataset.k==null||e.ctrlKey||e.altKey||e.metaKey)return;
